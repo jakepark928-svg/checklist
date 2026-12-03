@@ -1,0 +1,2325 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="application-name" content="체크리스트" />
+  <meta name="apple-mobile-web-app-title" content="체크리스트" />
+  <meta name="theme-color" content="#2E7D52" />
+  <meta name="msapplication-TileColor" content="#2E7D52" />
+  <meta id="ms-tile-image" name="msapplication-TileImage" content="" />
+  <title>일별 체크리스트</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232E7D52'/%3E%3Cpath d='M18 33.5L27.5 43L46 22' fill='none' stroke='%23FFFFFF' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+  />
+  <link
+    rel="mask-icon"
+    color="#2E7D52"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M16 33.5L27 44.5L48 20' fill='none' stroke='%23000000' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+  />
+  <link id="shortcut-icon" rel="shortcut icon" type="image/png" href="" />
+  <link id="apple-touch-icon" rel="apple-touch-icon" sizes="180x180" href="" />
+  <link id="app-manifest" rel="manifest" href="" />
+  <style>
+    /* =========================================================================
+       Design Tokens & Base Reset
+       ========================================================================= */
+    :root {
+      --green-primary: #2E7D52;
+      --green-hover: #246341;
+      --green-soft: #E8F3EC;
+      --green-dot-done: #9BC4AC;
+      --bg-page: #F7F9F8;
+      --bg-card: #FFFFFF;
+      --border-color: #E3EAE5;
+      --text-main: #1A241E;
+      --text-muted: #6B7B72;
+      --text-completed: #96A59C;
+      --danger-muted: #B9382C;
+      --danger-soft: #FDF2F1;
+      --radius-card: 12px;
+      --radius-control: 8px;
+      --font-sans: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    button, input {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button {
+      background: none;
+      border: none;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    button:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    button:focus-visible, input:focus-visible {
+      outline: 2px solid var(--green-primary);
+      outline-offset: 2px;
+    }
+
+    /* =========================================================================
+       Layout
+       ========================================================================= */
+    .app-container {
+      width: 100%;
+      max-width: 560px;
+      margin: 0 auto;
+      padding: calc(28px + env(safe-area-inset-top, 0px))
+               calc(16px + env(safe-area-inset-right, 0px))
+               calc(48px + env(safe-area-inset-bottom, 0px))
+               calc(16px + env(safe-area-inset-left, 0px));
+    }
+
+    /* =========================================================================
+       Top Header Bar
+       ========================================================================= */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding: 0 4px;
+    }
+
+    .app-title {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+      flex-shrink: 0;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 999px;
+      padding: 5px 11px;
+      transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .status-pill:hover {
+      border-color: #C9D8CF;
+      color: var(--text-main);
+    }
+
+    .status-pill.is-synced {
+      color: var(--green-primary);
+      background-color: var(--green-soft);
+      border-color: var(--green-soft);
+    }
+
+    .status-pill.is-syncing {
+      color: var(--green-primary);
+      background-color: var(--bg-card);
+      border-color: var(--green-primary);
+    }
+
+    .status-pill.is-error {
+      color: var(--danger-muted);
+      background-color: var(--danger-soft);
+      border-color: #F2D2CF;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--green-primary);
+      flex-shrink: 0;
+    }
+
+    .status-pill.is-offline .status-dot {
+      background-color: var(--text-muted);
+    }
+
+    .status-pill.is-error .status-dot {
+      background-color: var(--danger-muted);
+    }
+
+    .status-pill.is-syncing .status-dot {
+      animation: pulse-dot 1.1s ease-in-out infinite;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+
+    .settings-trigger-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 999px;
+      padding: 5px 11px;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .settings-trigger-btn:hover {
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      border-color: #C9D8CF;
+    }
+
+    /* =========================================================================
+       Main Card
+       ========================================================================= */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-card);
+      overflow: hidden;
+    }
+
+    /* =========================================================================
+       Date Navigation Section
+       ========================================================================= */
+    .date-section {
+      padding: 20px 20px 16px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .date-nav-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .date-display {
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      text-align: center;
+      color: var(--text-main);
+      flex: 1;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-control);
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-card);
+      color: var(--text-muted);
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .icon-btn:hover {
+      background-color: var(--bg-page);
+      color: var(--text-main);
+    }
+
+    .date-actions-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .action-pill-btn {
+      height: 32px;
+      padding: 0 12px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-control);
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .action-pill-btn:hover {
+      background-color: var(--bg-page);
+      color: var(--text-main);
+    }
+
+    .action-pill-btn.is-active {
+      background-color: var(--green-soft);
+      color: var(--green-primary);
+      border-color: var(--green-soft);
+    }
+
+    /* =========================================================================
+       Collapsible Monthly Calendar
+       ========================================================================= */
+    .calendar-panel {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .calendar-panel[hidden] {
+      display: none;
+    }
+
+    .calendar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .calendar-month-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .calendar-nav-btn {
+      width: 30px;
+      height: 30px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-control);
+      color: var(--text-muted);
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .calendar-nav-btn:hover {
+      background-color: var(--bg-page);
+      color: var(--text-main);
+    }
+
+    .calendar-weekdays,
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+    }
+
+    .calendar-weekdays {
+      margin-bottom: 6px;
+    }
+
+    .weekday-cell {
+      text-align: center;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      padding: 4px 0;
+    }
+
+    .calendar-day-cell {
+      height: 38px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-control);
+      font-size: 13px;
+      color: var(--text-main);
+      transition: background-color 0.15s ease, color 0.15s ease;
+      position: relative;
+    }
+
+    .calendar-day-cell:hover {
+      background-color: var(--bg-page);
+    }
+
+    .calendar-day-cell.is-today {
+      background-color: var(--green-soft);
+      color: var(--green-primary);
+      font-weight: 600;
+    }
+
+    .calendar-day-cell.is-selected {
+      background-color: var(--green-primary);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .calendar-day-cell.is-selected:hover {
+      background-color: var(--green-hover);
+    }
+
+    .calendar-dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      margin-top: 2px;
+    }
+
+    .calendar-dot.is-empty {
+      background-color: transparent;
+    }
+
+    .calendar-dot.has-pending {
+      background-color: var(--green-primary);
+    }
+
+    .calendar-dot.all-done {
+      background-color: var(--green-dot-done);
+    }
+
+    .calendar-day-cell.is-selected .calendar-dot.has-pending {
+      background-color: #FFFFFF;
+    }
+
+    .calendar-day-cell.is-selected .calendar-dot.all-done {
+      background-color: rgba(255, 255, 255, 0.55);
+    }
+
+    /* =========================================================================
+       Progress Section
+       ========================================================================= */
+    .progress-section {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border-color);
+      background-color: #FCFDFC;
+    }
+
+    .progress-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+
+    .progress-label {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .progress-percent {
+      color: var(--green-primary);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 4px;
+      background-color: var(--green-soft);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background-color: var(--green-primary);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    /* =========================================================================
+       Task Input Section
+       ========================================================================= */
+    .input-section {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .task-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .task-input {
+      flex: 1;
+      min-width: 0;
+      height: 44px;
+      padding: 0 14px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-control);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-size: 16px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .task-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .task-input:focus {
+      outline: none;
+      border-color: var(--green-primary);
+      background-color: var(--bg-card);
+    }
+
+    .add-btn {
+      height: 44px;
+      padding: 0 18px;
+      border-radius: var(--radius-control);
+      background-color: var(--green-primary);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: background-color 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .add-btn:hover {
+      background-color: var(--green-hover);
+    }
+
+    /* =========================================================================
+       Task List Section
+       ========================================================================= */
+    .list-section {
+      padding: 4px 20px 12px;
+      min-height: 180px;
+    }
+
+    .task-list {
+      list-style: none;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 13px 0;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .task-item:last-child {
+      border-bottom: none;
+    }
+
+    .task-toggle-btn {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      flex: 1;
+      min-width: 0;
+      text-align: left;
+      padding: 2px 0;
+    }
+
+    .checkbox-box {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      border: 1.5px solid #C8D5CD;
+      background-color: var(--bg-card);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .task-toggle-btn:hover .checkbox-box {
+      border-color: var(--green-primary);
+    }
+
+    .task-item.is-completed .checkbox-box {
+      background-color: var(--green-primary);
+      border-color: var(--green-primary);
+      color: #FFFFFF;
+    }
+
+    .task-text {
+      font-size: 14.5px;
+      line-height: 1.5;
+      color: var(--text-main);
+      word-break: break-word;
+      transition: color 0.15s ease;
+    }
+
+    .task-item.is-completed .task-text {
+      color: var(--text-completed);
+      text-decoration: line-through;
+    }
+
+    .delete-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: var(--radius-control);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      opacity: 0.65;
+      flex-shrink: 0;
+      transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .delete-btn:hover {
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      opacity: 1;
+    }
+
+    .empty-state {
+      padding: 56px 16px;
+      text-align: center;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .empty-state[hidden] {
+      display: none;
+    }
+
+    /* =========================================================================
+       Cloud Sync Settings Modal
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(20, 31, 24, 0.42);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop[hidden] {
+      display: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      max-height: calc(100vh - 32px);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .modal-close-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-control);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .modal-close-btn:hover {
+      background-color: var(--bg-page);
+      color: var(--text-main);
+    }
+
+    .modal-body {
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .modal-status-box {
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-control);
+      padding: 12px 14px;
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .modal-status-box.is-error {
+      background-color: var(--danger-soft);
+      border-color: #F2D2CF;
+    }
+
+    .modal-status-line {
+      color: var(--text-main);
+      font-weight: 500;
+    }
+
+    .modal-status-box.is-error .modal-status-line {
+      color: var(--danger-muted);
+    }
+
+    .modal-status-meta {
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .field-input {
+      width: 100%;
+      height: 42px;
+      padding: 0 12px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-control);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-size: 16px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .field-input:focus {
+      outline: none;
+      border-color: var(--green-primary);
+      background-color: var(--bg-card);
+    }
+
+    .token-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .token-input-wrap .field-input {
+      padding-right: 54px;
+    }
+
+    .toggle-visibility-btn {
+      position: absolute;
+      right: 6px;
+      height: 30px;
+      padding: 0 8px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      border-radius: 6px;
+    }
+
+    .toggle-visibility-btn:hover {
+      background-color: var(--border-color);
+      color: var(--text-main);
+    }
+
+    .modal-primary-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      flex: 1;
+      height: 42px;
+      padding: 0 14px;
+      border-radius: var(--radius-control);
+      background-color: var(--green-primary);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 600;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--green-hover);
+    }
+
+    .btn-secondary {
+      height: 42px;
+      padding: 0 14px;
+      border-radius: var(--radius-control);
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 500;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background-color: var(--bg-page);
+      border-color: #C9D8CF;
+    }
+
+    .manual-sync-section {
+      border-top: 1px solid var(--border-color);
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .manual-sync-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .manual-sync-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-subtle {
+      height: 36px;
+      padding: 0 10px;
+      border-radius: var(--radius-control);
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      font-size: 12.5px;
+      font-weight: 500;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-subtle:hover:not(:disabled) {
+      background-color: var(--green-soft);
+      border-color: var(--green-soft);
+      color: var(--green-primary);
+    }
+
+    .inline-confirm-box {
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-control);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .inline-confirm-box[hidden] {
+      display: none;
+    }
+
+    .inline-confirm-text {
+      font-size: 12.5px;
+      color: var(--text-main);
+      line-height: 1.45;
+    }
+
+    .inline-confirm-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    .btn-confirm-small {
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .btn-confirm-cancel {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+    }
+
+    .btn-confirm-proceed {
+      background-color: var(--green-primary);
+      color: #FFFFFF;
+    }
+
+    .btn-confirm-proceed.is-danger {
+      background-color: var(--danger-muted);
+    }
+
+    .modal-footer {
+      padding: 12px 20px 16px;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .btn-disconnect {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--danger-muted);
+      padding: 4px 2px;
+    }
+
+    .btn-disconnect:hover:not(:disabled) {
+      text-decoration: underline;
+    }
+
+    .modal-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* =========================================================================
+       Responsive Adjustments
+       ========================================================================= */
+    @media (max-width: 480px) {
+      .app-container {
+        padding: calc(18px + env(safe-area-inset-top, 0px))
+                 calc(12px + env(safe-area-inset-right, 0px))
+                 calc(36px + env(safe-area-inset-bottom, 0px))
+                 calc(12px + env(safe-area-inset-left, 0px));
+      }
+
+      .date-section,
+      .progress-section,
+      .input-section,
+      .list-section {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      .date-display {
+        font-size: 15.5px;
+      }
+
+      .manual-sync-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-container">
+    <!-- Top Header & Sync Status -->
+    <header class="top-bar">
+      <h1 class="app-title">체크리스트</h1>
+      <div class="header-actions">
+        <button type="button" id="status-pill" class="status-pill" aria-label="동기화 상태 및 클라우드 설정 열기">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="status-text">로컬 저장됨</span>
+        </button>
+        <button type="button" id="btn-open-settings" class="settings-trigger-btn" aria-label="클라우드 설정">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>
+          </svg>
+          <span>클라우드 설정</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Checklist Card -->
+    <section class="card" aria-label="일별 할 일 관리">
+      <!-- Date Navigation & Collapsible Monthly Calendar -->
+      <div class="date-section">
+        <div class="date-nav-row">
+          <button type="button" id="btn-prev-day" class="icon-btn" aria-label="이전 날짜">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+          </button>
+
+          <div id="selected-date-label" class="date-display"></div>
+
+          <button type="button" id="btn-next-day" class="icon-btn" aria-label="다음 날짜">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+        </div>
+
+        <div class="date-actions-row">
+          <button type="button" id="btn-today" class="action-pill-btn">오늘</button>
+          <button type="button" id="btn-calendar-toggle" class="action-pill-btn" aria-expanded="false" aria-controls="calendar-panel">달력</button>
+        </div>
+
+        <!-- Collapsible Monthly Calendar Panel -->
+        <div id="calendar-panel" class="calendar-panel" hidden>
+          <div class="calendar-header">
+            <button type="button" id="btn-prev-month" class="calendar-nav-btn" aria-label="이전 달">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </button>
+            <span id="calendar-month-label" class="calendar-month-label"></span>
+            <button type="button" id="btn-next-month" class="calendar-nav-btn" aria-label="다음 달">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+          </div>
+
+          <div class="calendar-weekdays" aria-hidden="true">
+            <div class="weekday-cell">일</div>
+            <div class="weekday-cell">월</div>
+            <div class="weekday-cell">화</div>
+            <div class="weekday-cell">수</div>
+            <div class="weekday-cell">목</div>
+            <div class="weekday-cell">금</div>
+            <div class="weekday-cell">토</div>
+          </div>
+
+          <div id="calendar-grid" class="calendar-grid" role="grid" aria-label="월간 달력"></div>
+        </div>
+      </div>
+
+      <!-- Progress Bar Section -->
+      <div class="progress-section">
+        <div class="progress-header">
+          <span id="progress-summary" class="progress-label">0 / 0 완료</span>
+          <span id="progress-percent" class="progress-percent">0%</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-track">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <!-- Task Input Form -->
+      <div class="input-section">
+        <form id="task-form" class="task-form" autocomplete="off">
+          <input
+            type="text"
+            id="task-input"
+            class="task-input"
+            placeholder="할 일을 입력하세요"
+            aria-label="할 일 입력"
+            maxlength="200"
+          />
+          <button type="submit" id="btn-add-task" class="add-btn">추가</button>
+        </form>
+      </div>
+
+      <!-- Daily Task List -->
+      <div class="list-section">
+        <ul id="task-list" class="task-list" aria-label="할 일 목록"></ul>
+        <p id="empty-state" class="empty-state">등록된 할 일이 없습니다.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Cloud Sync Settings Modal -->
+  <div id="sync-modal-backdrop" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="sync-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="sync-modal-title" class="modal-title">구글 드라이브 동기화 설정</h2>
+        <button type="button" id="btn-close-modal" class="modal-close-btn" aria-label="닫기">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div id="modal-status-box" class="modal-status-box">
+          <div id="modal-status-line" class="modal-status-line">현재 로컬 전용으로 저장 중입니다.</div>
+          <div id="modal-last-synced" class="modal-status-meta">마지막 동기화: 기록 없음</div>
+        </div>
+
+        <div class="field-group">
+          <label for="input-gas-url" class="field-label">Apps Script 웹 앱 URL</label>
+          <input
+            type="url"
+            id="input-gas-url"
+            class="field-input"
+            placeholder="https://script.google.com/macros/s/.../exec"
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </div>
+
+        <div class="field-group">
+          <label for="input-gas-token" class="field-label">비밀 토큰</label>
+          <div class="token-input-wrap">
+            <input
+              type="password"
+              id="input-gas-token"
+              class="field-input"
+              placeholder="스크립트에 설정한 비밀 토큰 입력"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button type="button" id="btn-toggle-token" class="toggle-visibility-btn">표시</button>
+          </div>
+        </div>
+
+        <div class="modal-primary-actions">
+          <button type="button" id="btn-save-and-sync" class="btn-primary">설정 저장 및 연결</button>
+          <button type="button" id="btn-sync-now" class="btn-secondary">지금 동기화</button>
+        </div>
+
+        <div class="manual-sync-section">
+          <div class="manual-sync-title">수동 덮어쓰기</div>
+          <div class="manual-sync-row">
+            <button type="button" id="btn-push-overwrite" class="btn-subtle">로컬 → 드라이브 덮어쓰기</button>
+            <button type="button" id="btn-pull-overwrite" class="btn-subtle">드라이브 → 로컬 불러오기</button>
+          </div>
+
+          <!-- Inline confirmation box (replaces browser confirm) -->
+          <div id="inline-confirm-box" class="inline-confirm-box" hidden>
+            <p id="inline-confirm-text" class="inline-confirm-text"></p>
+            <div class="inline-confirm-actions">
+              <button type="button" id="btn-confirm-cancel" class="btn-confirm-small btn-confirm-cancel">취소</button>
+              <button type="button" id="btn-confirm-proceed" class="btn-confirm-small btn-confirm-proceed">확인</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="btn-disconnect" class="btn-disconnect">연결 해제</button>
+        <span class="modal-hint">로컬 저장은 항상 유지됩니다</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // =========================================================================
+      // 1. Constants & Application State
+      // =========================================================================
+      var STORAGE_KEY = "daily_checklist_v1";
+      var CLOUD_CONFIG_KEY = "daily_checklist_cloud_v1";
+      var LEGACY_CLOUD_KEY = "daily_checklist_sync_config_v1";
+      var WEEKDAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];
+
+      var store = {
+        updatedAt: 0,
+        tasksByDate: {}
+      };
+
+      var cloudConfig = {
+        scriptUrl: "",
+        token: ""
+      };
+
+      var selectedDate = getTodayDate();
+      var calendarYear = selectedDate.getFullYear();
+      var calendarMonth = selectedDate.getMonth();
+      var isCalendarOpen = false;
+
+      var isSyncing = false;
+      var lastSyncedAt = 0;
+      var syncErrorMessage = "";
+      var autoSyncTimer = null;
+      var statusFlashTimer = null;
+      var pendingConfirmAction = null;
+
+      // Cached DOM references (populated on init)
+      var dom = {};
+
+      // =========================================================================
+      // 2. Date Helpers (Local Timezone Only)
+      // =========================================================================
+      function getTodayDate() {
+        var now = new Date();
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      }
+
+      function formatDateKey(date) {
+        var y = date.getFullYear();
+        var m = String(date.getMonth() + 1).padStart(2, "0");
+        var d = String(date.getDate()).padStart(2, "0");
+        return y + "-" + m + "-" + d;
+      }
+
+      function formatKoreanDate(date) {
+        var y = date.getFullYear();
+        var m = date.getMonth() + 1;
+        var d = date.getDate();
+        var w = WEEKDAY_NAMES[date.getDay()];
+        return y + "년 " + m + "월 " + d + "일 (" + w + ")";
+      }
+
+      function formatTimestamp(ts) {
+        if (!ts) return "기록 없음";
+        var d = new Date(ts);
+        if (isNaN(d.getTime())) return "기록 없음";
+        var y = d.getFullYear();
+        var m = String(d.getMonth() + 1).padStart(2, "0");
+        var day = String(d.getDate()).padStart(2, "0");
+        var hh = String(d.getHours()).padStart(2, "0");
+        var mm = String(d.getMinutes()).padStart(2, "0");
+        var ss = String(d.getSeconds()).padStart(2, "0");
+        return y + "-" + m + "-" + day + " " + hh + ":" + mm + ":" + ss;
+      }
+
+      function generateTaskId() {
+        return "t_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+      }
+
+      // =========================================================================
+      // 3. Safe Local Storage (with Legacy Migration)
+      // =========================================================================
+      function sanitizeTasksByDate(rawMap) {
+        var clean = {};
+        if (!rawMap || typeof rawMap !== "object" || Array.isArray(rawMap)) {
+          return clean;
+        }
+        var keys = Object.keys(rawMap);
+        for (var i = 0; i < keys.length; i++) {
+          var key = keys[i];
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) continue;
+          var list = rawMap[key];
+          if (!Array.isArray(list)) continue;
+          var validItems = [];
+          for (var j = 0; j < list.length; j++) {
+            var item = list[j];
+            if (!item || typeof item !== "object") continue;
+            var text = typeof item.text === "string" ? item.text.trim() : "";
+            if (!text) continue;
+            validItems.push({
+              id: typeof item.id === "string" && item.id ? item.id : generateTaskId(),
+              text: text,
+              completed: Boolean(item.completed),
+              createdAt: typeof item.createdAt === "number" ? item.createdAt : Date.now()
+            });
+          }
+          if (validItems.length > 0) {
+            clean[key] = validItems;
+          }
+        }
+        return clean;
+      }
+
+      function loadLocalStore() {
+        try {
+          var raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          var parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== "object") return;
+
+          if (parsed.tasksByDate && typeof parsed.tasksByDate === "object") {
+            store.tasksByDate = sanitizeTasksByDate(parsed.tasksByDate);
+            store.updatedAt = typeof parsed.updatedAt === "number" ? parsed.updatedAt : Date.now();
+          } else if (parsed.tasks && typeof parsed.tasks === "object") {
+            // Migrate previous { tasks, updatedAt } format
+            store.tasksByDate = sanitizeTasksByDate(parsed.tasks);
+            store.updatedAt = typeof parsed.updatedAt === "number" ? parsed.updatedAt : Date.now();
+            saveLocalStore(false);
+          } else {
+            // Migrate plain date-keyed object { "YYYY-MM-DD": [...] }
+            store.tasksByDate = sanitizeTasksByDate(parsed);
+            store.updatedAt = Date.now();
+            saveLocalStore(false);
+          }
+        } catch (err) {
+          // Ignore storage read errors in restricted environments
+        }
+      }
+
+      function saveLocalStore(touchTimestamp) {
+        if (touchTimestamp !== false) {
+          store.updatedAt = Date.now();
+        }
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            updatedAt: store.updatedAt,
+            tasksByDate: store.tasksByDate
+          }));
+        } catch (err) {
+          // Ignore storage write errors
+        }
+      }
+
+      function loadCloudConfig() {
+        try {
+          var raw = window.localStorage.getItem(CLOUD_CONFIG_KEY) || window.localStorage.getItem(LEGACY_CLOUD_KEY);
+          if (!raw) return;
+          var parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            cloudConfig.scriptUrl = typeof parsed.scriptUrl === "string" ? parsed.scriptUrl.trim() : "";
+            cloudConfig.token = typeof parsed.token === "string" ? parsed.token.trim() : "";
+          }
+        } catch (err) {
+          // Ignore config read errors
+        }
+      }
+
+      function saveCloudConfig() {
+        try {
+          window.localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify({
+            scriptUrl: cloudConfig.scriptUrl,
+            token: cloudConfig.token
+          }));
+        } catch (err) {
+          // Ignore config write errors
+        }
+      }
+
+      function isCloudConfigured() {
+        return Boolean(cloudConfig.scriptUrl && cloudConfig.token);
+      }
+
+      // =========================================================================
+      // 4. Status Indicator UI
+      // =========================================================================
+      function updateStatusBadge(mode, customText) {
+        if (!dom.statusPill || !dom.statusText) return;
+        dom.statusPill.classList.remove("is-synced", "is-syncing", "is-error", "is-offline");
+
+        if (mode === "syncing") {
+          dom.statusPill.classList.add("is-syncing");
+          dom.statusText.textContent = customText || "동기화 중...";
+        } else if (mode === "synced") {
+          dom.statusPill.classList.add("is-synced");
+          dom.statusText.textContent = customText || "클라우드 동기화됨";
+        } else if (mode === "saved") {
+          dom.statusPill.classList.add("is-synced");
+          dom.statusText.textContent = customText || "저장됨";
+        } else if (mode === "error") {
+          dom.statusPill.classList.add("is-error");
+          dom.statusText.textContent = customText || "동기화 오류";
+        } else if (mode === "offline") {
+          dom.statusPill.classList.add("is-offline");
+          dom.statusText.textContent = customText || "오프라인 (로컬 저장)";
+        } else {
+          dom.statusText.textContent = customText || "로컬 저장됨";
+        }
+      }
+
+      function flashSavedStatus() {
+        if (statusFlashTimer) {
+          clearTimeout(statusFlashTimer);
+        }
+        updateStatusBadge("saved", "저장됨");
+        statusFlashTimer = setTimeout(function () {
+          if (isSyncing) return;
+          if (isCloudConfigured()) {
+            if (typeof navigator !== "undefined" && navigator.onLine === false) {
+              updateStatusBadge("offline");
+            } else if (syncErrorMessage) {
+              updateStatusBadge("error");
+            } else {
+              updateStatusBadge("synced");
+            }
+          } else {
+            updateStatusBadge("local");
+          }
+        }, 1400);
+      }
+
+      // =========================================================================
+      // 5. Core Rendering (Date, Progress, Task List, Monthly Calendar)
+      // =========================================================================
+      function getTasksForDateKey(dateKey) {
+        return Array.isArray(store.tasksByDate[dateKey]) ? store.tasksByDate[dateKey] : [];
+      }
+
+      function renderDateHeader() {
+        if (dom.selectedDateLabel) {
+          dom.selectedDateLabel.textContent = formatKoreanDate(selectedDate);
+        }
+        if (dom.btnToday) {
+          var isToday = formatDateKey(selectedDate) === formatDateKey(getTodayDate());
+          dom.btnToday.classList.toggle("is-active", isToday);
+        }
+      }
+
+      function renderProgress() {
+        var dateKey = formatDateKey(selectedDate);
+        var tasks = getTasksForDateKey(dateKey);
+        var total = tasks.length;
+        var completed = 0;
+        for (var i = 0; i < total; i++) {
+          if (tasks[i].completed) completed++;
+        }
+        var percent = total === 0 ? 0 : Math.round((completed / total) * 100);
+
+        if (dom.progressSummary) {
+          dom.progressSummary.textContent = completed + " / " + total + " 완료";
+        }
+        if (dom.progressPercent) {
+          dom.progressPercent.textContent = percent + "%";
+        }
+        if (dom.progressFill) {
+          dom.progressFill.style.width = percent + "%";
+        }
+        if (dom.progressTrack) {
+          dom.progressTrack.setAttribute("aria-valuenow", String(percent));
+        }
+      }
+
+      function createCheckSvg() {
+        var ns = "http://www.w3.org/2000/svg";
+        var svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("width", "12");
+        svg.setAttribute("height", "12");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("fill", "none");
+        svg.setAttribute("stroke", "currentColor");
+        svg.setAttribute("stroke-width", "3");
+        svg.setAttribute("stroke-linecap", "round");
+        svg.setAttribute("stroke-linejoin", "round");
+        svg.setAttribute("aria-hidden", "true");
+
+        var poly = document.createElementNS(ns, "polyline");
+        poly.setAttribute("points", "20 6 9 17 4 12");
+        svg.appendChild(poly);
+        return svg;
+      }
+
+      function createDeleteSvg() {
+        var ns = "http://www.w3.org/2000/svg";
+        var svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("width", "15");
+        svg.setAttribute("height", "15");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("fill", "none");
+        svg.setAttribute("stroke", "currentColor");
+        svg.setAttribute("stroke-width", "2");
+        svg.setAttribute("stroke-linecap", "round");
+        svg.setAttribute("stroke-linejoin", "round");
+        svg.setAttribute("aria-hidden", "true");
+
+        var line1 = document.createElementNS(ns, "line");
+        line1.setAttribute("x1", "18");
+        line1.setAttribute("y1", "6");
+        line1.setAttribute("x2", "6");
+        line1.setAttribute("y2", "18");
+        var line2 = document.createElementNS(ns, "line");
+        line2.setAttribute("x1", "6");
+        line2.setAttribute("y1", "6");
+        line2.setAttribute("x2", "18");
+        line2.setAttribute("y2", "18");
+        svg.appendChild(line1);
+        svg.appendChild(line2);
+        return svg;
+      }
+
+      function renderTaskList() {
+        if (!dom.taskList || !dom.emptyState) return;
+        var dateKey = formatDateKey(selectedDate);
+        var tasks = getTasksForDateKey(dateKey);
+
+        dom.taskList.innerHTML = "";
+
+        if (tasks.length === 0) {
+          dom.emptyState.hidden = false;
+          return;
+        }
+
+        dom.emptyState.hidden = true;
+        var fragment = document.createDocumentFragment();
+
+        for (var i = 0; i < tasks.length; i++) {
+          (function (task) {
+            var li = document.createElement("li");
+            li.className = "task-item" + (task.completed ? " is-completed" : "");
+
+            var toggleBtn = document.createElement("button");
+            toggleBtn.type = "button";
+            toggleBtn.className = "task-toggle-btn";
+            toggleBtn.setAttribute("aria-pressed", task.completed ? "true" : "false");
+            toggleBtn.addEventListener("click", function () {
+              toggleTask(dateKey, task.id);
+            });
+
+            var box = document.createElement("span");
+            box.className = "checkbox-box";
+            if (task.completed) {
+              box.appendChild(createCheckSvg());
+            }
+
+            var textSpan = document.createElement("span");
+            textSpan.className = "task-text";
+            textSpan.textContent = task.text;
+
+            toggleBtn.appendChild(box);
+            toggleBtn.appendChild(textSpan);
+
+            var delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "delete-btn";
+            delBtn.setAttribute("aria-label", "할 일 삭제");
+            delBtn.appendChild(createDeleteSvg());
+            delBtn.addEventListener("click", function () {
+              deleteTask(dateKey, task.id);
+            });
+
+            li.appendChild(toggleBtn);
+            li.appendChild(delBtn);
+            fragment.appendChild(li);
+          })(tasks[i]);
+        }
+
+        dom.taskList.appendChild(fragment);
+      }
+
+      function renderCalendar() {
+        if (!dom.calendarGrid || !dom.calendarMonthLabel) return;
+        dom.calendarMonthLabel.textContent = calendarYear + "년 " + (calendarMonth + 1) + "월";
+        dom.calendarGrid.innerHTML = "";
+
+        var firstDayOfWeek = new Date(calendarYear, calendarMonth, 1).getDay();
+        var daysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
+        var todayKey = formatDateKey(getTodayDate());
+        var selectedKey = formatDateKey(selectedDate);
+        var fragment = document.createDocumentFragment();
+
+        for (var blank = 0; blank < firstDayOfWeek; blank++) {
+          var emptyCell = document.createElement("div");
+          emptyCell.setAttribute("aria-hidden", "true");
+          fragment.appendChild(emptyCell);
+        }
+
+        for (var day = 1; day <= daysInMonth; day++) {
+          (function (dayNum) {
+            var cellDate = new Date(calendarYear, calendarMonth, dayNum);
+            var cellKey = formatDateKey(cellDate);
+            var dayTasks = getTasksForDateKey(cellKey);
+
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "calendar-day-cell";
+            if (cellKey === todayKey) btn.classList.add("is-today");
+            if (cellKey === selectedKey) btn.classList.add("is-selected");
+            btn.setAttribute("aria-label", formatKoreanDate(cellDate));
+
+            var numSpan = document.createElement("span");
+            numSpan.textContent = String(dayNum);
+
+            var dot = document.createElement("span");
+            dot.className = "calendar-dot";
+            if (dayTasks.length === 0) {
+              dot.classList.add("is-empty");
+            } else {
+              var hasPending = false;
+              for (var k = 0; k < dayTasks.length; k++) {
+                if (!dayTasks[k].completed) {
+                  hasPending = true;
+                  break;
+                }
+              }
+              dot.classList.add(hasPending ? "has-pending" : "all-done");
+            }
+
+            btn.appendChild(numSpan);
+            btn.appendChild(dot);
+
+            btn.addEventListener("click", function () {
+              selectedDate = cellDate;
+              renderAll();
+            });
+
+            fragment.appendChild(btn);
+          })(day);
+        }
+
+        dom.calendarGrid.appendChild(fragment);
+      }
+
+      function renderAll() {
+        renderDateHeader();
+        renderProgress();
+        renderTaskList();
+        if (isCalendarOpen) {
+          renderCalendar();
+        }
+      }
+
+      // =========================================================================
+      // 6. Task CRUD Operations
+      // =========================================================================
+      function addTask(rawText) {
+        var text = typeof rawText === "string" ? rawText.trim() : "";
+        if (!text) return false;
+
+        var dateKey = formatDateKey(selectedDate);
+        if (!Array.isArray(store.tasksByDate[dateKey])) {
+          store.tasksByDate[dateKey] = [];
+        }
+
+        store.tasksByDate[dateKey].push({
+          id: generateTaskId(),
+          text: text,
+          completed: false,
+          createdAt: Date.now()
+        });
+
+        saveLocalStore(true);
+        renderAll();
+        flashSavedStatus();
+        scheduleAutoSync();
+        return true;
+      }
+
+      function toggleTask(dateKey, taskId) {
+        var list = store.tasksByDate[dateKey];
+        if (!Array.isArray(list)) return;
+
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].id === taskId) {
+            list[i].completed = !list[i].completed;
+            break;
+          }
+        }
+
+        saveLocalStore(true);
+        renderAll();
+        flashSavedStatus();
+        scheduleAutoSync();
+      }
+
+      function deleteTask(dateKey, taskId) {
+        var list = store.tasksByDate[dateKey];
+        if (!Array.isArray(list)) return;
+
+        var nextList = [];
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].id !== taskId) {
+            nextList.push(list[i]);
+          }
+        }
+
+        if (nextList.length === 0) {
+          delete store.tasksByDate[dateKey];
+        } else {
+          store.tasksByDate[dateKey] = nextList;
+        }
+
+        saveLocalStore(true);
+        renderAll();
+        flashSavedStatus();
+        scheduleAutoSync();
+      }
+
+      // =========================================================================
+      // 7. Google Apps Script Cloud Sync (Isolated try...catch)
+      // =========================================================================
+      function scheduleAutoSync() {
+        if (!isCloudConfigured()) return;
+        if (autoSyncTimer) {
+          clearTimeout(autoSyncTimer);
+        }
+        autoSyncTimer = setTimeout(function () {
+          pushToCloud(false);
+        }, 1000);
+      }
+
+      function postToAppsScript(bodyObj) {
+        return fetch(cloudConfig.scriptUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "text/plain;charset=utf-8"
+          },
+          body: JSON.stringify(bodyObj)
+        }).then(function (response) {
+          if (!response.ok) {
+            throw new Error("HTTP " + response.status);
+          }
+          return response.text();
+        }).then(function (text) {
+          var parsed;
+          try {
+            parsed = JSON.parse(text);
+          } catch (e) {
+            throw new Error("응답을 해석할 수 없습니다. 웹 앱 배포 설정을 확인해 주세요.");
+          }
+          if (!parsed || parsed.status !== "ok") {
+            throw new Error((parsed && parsed.message) || "동기화에 실패했습니다.");
+          }
+          return parsed;
+        });
+      }
+
+      function pushToCloud(forceManual) {
+        if (!isCloudConfigured()) return Promise.resolve();
+        if (typeof navigator !== "undefined" && navigator.onLine === false) {
+          updateStatusBadge("offline");
+          return Promise.resolve();
+        }
+        if (isSyncing && !forceManual) return Promise.resolve();
+
+        isSyncing = true;
+        syncErrorMessage = "";
+        updateStatusBadge("syncing");
+        updateModalStatusUI();
+
+        return postToAppsScript({
+          token: cloudConfig.token,
+          action: "save",
+          payload: {
+            tasks: store.tasksByDate,
+            updatedAt: store.updatedAt || Date.now()
+          }
+        }).then(function (res) {
+          lastSyncedAt = Date.now();
+          if (typeof res.updatedAt === "number") {
+            store.updatedAt = res.updatedAt;
+            saveLocalStore(false);
+          }
+          updateStatusBadge("synced");
+        }).catch(function (err) {
+          syncErrorMessage = err && err.message ? err.message : "동기화 중 오류가 발생했습니다.";
+          updateStatusBadge("error");
+        }).finally(function () {
+          isSyncing = false;
+          updateModalStatusUI();
+        });
+      }
+
+      function pullFromCloud() {
+        if (!isCloudConfigured()) return Promise.resolve();
+        if (typeof navigator !== "undefined" && navigator.onLine === false) {
+          updateStatusBadge("offline");
+          return Promise.resolve();
+        }
+
+        isSyncing = true;
+        syncErrorMessage = "";
+        updateStatusBadge("syncing");
+        updateModalStatusUI();
+
+        return postToAppsScript({
+          token: cloudConfig.token,
+          action: "load"
+        }).then(function (res) {
+          var remote = res.data || {};
+          var remoteTasks = sanitizeTasksByDate(remote.tasks || remote.tasksByDate || {});
+          var remoteUpdatedAt = typeof remote.updatedAt === "number" ? remote.updatedAt : Date.now();
+
+          store.tasksByDate = remoteTasks;
+          store.updatedAt = remoteUpdatedAt;
+          saveLocalStore(false);
+          renderAll();
+
+          lastSyncedAt = Date.now();
+          updateStatusBadge("synced");
+        }).catch(function (err) {
+          syncErrorMessage = err && err.message ? err.message : "불러오기 중 오류가 발생했습니다.";
+          updateStatusBadge("error");
+        }).finally(function () {
+          isSyncing = false;
+          updateModalStatusUI();
+        });
+      }
+
+      function runSmartSync() {
+        if (!isCloudConfigured()) return Promise.resolve();
+        if (typeof navigator !== "undefined" && navigator.onLine === false) {
+          updateStatusBadge("offline");
+          return Promise.resolve();
+        }
+        if (isSyncing) return Promise.resolve();
+
+        isSyncing = true;
+        syncErrorMessage = "";
+        updateStatusBadge("syncing");
+        updateModalStatusUI();
+
+        return postToAppsScript({
+          token: cloudConfig.token,
+          action: "load"
+        }).then(function (res) {
+          var remote = res.data || {};
+          var remoteUpdatedAt = typeof remote.updatedAt === "number" ? remote.updatedAt : 0;
+          var localUpdatedAt = typeof store.updatedAt === "number" ? store.updatedAt : 0;
+
+          if (remoteUpdatedAt > localUpdatedAt) {
+            store.tasksByDate = sanitizeTasksByDate(remote.tasks || remote.tasksByDate || {});
+            store.updatedAt = remoteUpdatedAt;
+            saveLocalStore(false);
+            renderAll();
+            lastSyncedAt = Date.now();
+            updateStatusBadge("synced");
+            return;
+          }
+
+          if (localUpdatedAt > remoteUpdatedAt) {
+            return postToAppsScript({
+              token: cloudConfig.token,
+              action: "save",
+              payload: {
+                tasks: store.tasksByDate,
+                updatedAt: localUpdatedAt
+              }
+            }).then(function () {
+              lastSyncedAt = Date.now();
+              updateStatusBadge("synced");
+            });
+          }
+
+          lastSyncedAt = Date.now();
+          updateStatusBadge("synced");
+        }).catch(function (err) {
+          syncErrorMessage = err && err.message ? err.message : "동기화 중 오류가 발생했습니다.";
+          updateStatusBadge("error");
+        }).finally(function () {
+          isSyncing = false;
+          updateModalStatusUI();
+        });
+      }
+
+      // =========================================================================
+      // 8. Cloud Settings Modal Controls
+      // =========================================================================
+      function updateModalStatusUI() {
+        if (!dom.modalStatusBox || !dom.modalStatusLine || !dom.modalLastSynced) return;
+        dom.modalStatusBox.classList.remove("is-error");
+
+        if (isSyncing) {
+          dom.modalStatusLine.textContent = "구글 드라이브와 동기화하는 중입니다...";
+        } else if (syncErrorMessage) {
+          dom.modalStatusBox.classList.add("is-error");
+          dom.modalStatusLine.textContent = "오류: " + syncErrorMessage;
+        } else if (isCloudConfigured()) {
+          dom.modalStatusLine.textContent = "구글 드라이브에 연결되어 있습니다.";
+        } else {
+          dom.modalStatusLine.textContent = "현재 로컬 전용으로 저장 중입니다.";
+        }
+
+        dom.modalLastSynced.textContent = "마지막 동기화: " + formatTimestamp(lastSyncedAt);
+
+        var configured = isCloudConfigured();
+        if (dom.btnSyncNow) dom.btnSyncNow.disabled = !configured || isSyncing;
+        if (dom.btnPushOverwrite) dom.btnPushOverwrite.disabled = !configured || isSyncing;
+        if (dom.btnPullOverwrite) dom.btnPullOverwrite.disabled = !configured || isSyncing;
+        if (dom.btnDisconnect) dom.btnDisconnect.disabled = !configured || isSyncing;
+        if (dom.btnSaveAndSync) dom.btnSaveAndSync.disabled = isSyncing;
+      }
+
+      function hideInlineConfirm() {
+        pendingConfirmAction = null;
+        if (dom.inlineConfirmBox) {
+          dom.inlineConfirmBox.hidden = true;
+        }
+      }
+
+      function showInlineConfirm(message, isDanger, onConfirm) {
+        if (!dom.inlineConfirmBox || !dom.inlineConfirmText || !dom.btnConfirmProceed) return;
+        pendingConfirmAction = onConfirm;
+        dom.inlineConfirmText.textContent = message;
+        dom.btnConfirmProceed.classList.toggle("is-danger", Boolean(isDanger));
+        dom.inlineConfirmBox.hidden = false;
+      }
+
+      function openSyncModal() {
+        if (!dom.syncModalBackdrop) return;
+        if (dom.inputGasUrl) dom.inputGasUrl.value = cloudConfig.scriptUrl;
+        if (dom.inputGasToken) {
+          dom.inputGasToken.value = cloudConfig.token;
+          dom.inputGasToken.type = "password";
+        }
+        if (dom.btnToggleToken) dom.btnToggleToken.textContent = "표시";
+        hideInlineConfirm();
+        updateModalStatusUI();
+        dom.syncModalBackdrop.hidden = false;
+      }
+
+      function closeSyncModal() {
+        if (!dom.syncModalBackdrop) return;
+        hideInlineConfirm();
+        dom.syncModalBackdrop.hidden = true;
+      }
+
+      // =========================================================================
+      // 9. Event Binding (Core UI First)
+      // =========================================================================
+      function bindEvents() {
+        // Date Navigation
+        if (dom.btnPrevDay) {
+          dom.btnPrevDay.addEventListener("click", function () {
+            selectedDate = new Date(
+              selectedDate.getFullYear(),
+              selectedDate.getMonth(),
+              selectedDate.getDate() - 1
+            );
+            calendarYear = selectedDate.getFullYear();
+            calendarMonth = selectedDate.getMonth();
+            renderAll();
+          });
+        }
+
+        if (dom.btnNextDay) {
+          dom.btnNextDay.addEventListener("click", function () {
+            selectedDate = new Date(
+              selectedDate.getFullYear(),
+              selectedDate.getMonth(),
+              selectedDate.getDate() + 1
+            );
+            calendarYear = selectedDate.getFullYear();
+            calendarMonth = selectedDate.getMonth();
+            renderAll();
+          });
+        }
+
+        if (dom.btnToday) {
+          dom.btnToday.addEventListener("click", function () {
+            selectedDate = getTodayDate();
+            calendarYear = selectedDate.getFullYear();
+            calendarMonth = selectedDate.getMonth();
+            renderAll();
+          });
+        }
+
+        if (dom.btnCalendarToggle && dom.calendarPanel) {
+          dom.btnCalendarToggle.addEventListener("click", function () {
+            isCalendarOpen = !isCalendarOpen;
+            dom.calendarPanel.hidden = !isCalendarOpen;
+            dom.btnCalendarToggle.classList.toggle("is-active", isCalendarOpen);
+            dom.btnCalendarToggle.setAttribute("aria-expanded", isCalendarOpen ? "true" : "false");
+            if (isCalendarOpen) {
+              calendarYear = selectedDate.getFullYear();
+              calendarMonth = selectedDate.getMonth();
+              renderCalendar();
+            }
+          });
+        }
+
+        if (dom.btnPrevMonth) {
+          dom.btnPrevMonth.addEventListener("click", function () {
+            calendarMonth -= 1;
+            if (calendarMonth < 0) {
+              calendarMonth = 11;
+              calendarYear -= 1;
+            }
+            renderCalendar();
+          });
+        }
+
+        if (dom.btnNextMonth) {
+          dom.btnNextMonth.addEventListener("click", function () {
+            calendarMonth += 1;
+            if (calendarMonth > 11) {
+              calendarMonth = 0;
+              calendarYear += 1;
+            }
+            renderCalendar();
+          });
+        }
+
+        // Task Input Form & Korean IME Safe Enter Handling
+        if (dom.taskForm && dom.taskInput) {
+          dom.taskForm.addEventListener("submit", function (e) {
+            e.preventDefault();
+            if (addTask(dom.taskInput.value)) {
+              dom.taskInput.value = "";
+              dom.taskInput.focus();
+            }
+          });
+
+          dom.taskInput.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") {
+              if (e.isComposing || e.keyCode === 229) {
+                e.preventDefault();
+                return;
+              }
+            }
+          });
+        }
+
+        // Cloud Settings Modal Triggers
+        if (dom.statusPill) {
+          dom.statusPill.addEventListener("click", openSyncModal);
+        }
+        if (dom.btnOpenSettings) {
+          dom.btnOpenSettings.addEventListener("click", openSyncModal);
+        }
+        if (dom.btnCloseModal) {
+          dom.btnCloseModal.addEventListener("click", closeSyncModal);
+        }
+        if (dom.syncModalBackdrop) {
+          dom.syncModalBackdrop.addEventListener("click", function (e) {
+            if (e.target === dom.syncModalBackdrop) {
+              closeSyncModal();
+            }
+          });
+        }
+
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape" && dom.syncModalBackdrop && !dom.syncModalBackdrop.hidden) {
+            closeSyncModal();
+          }
+        });
+
+        // Token visibility toggle
+        if (dom.btnToggleToken && dom.inputGasToken) {
+          dom.btnToggleToken.addEventListener("click", function () {
+            var isHidden = dom.inputGasToken.type === "password";
+            dom.inputGasToken.type = isHidden ? "text" : "password";
+            dom.btnToggleToken.textContent = isHidden ? "숨김" : "표시";
+          });
+        }
+
+        // Save settings & connect
+        if (dom.btnSaveAndSync) {
+          dom.btnSaveAndSync.addEventListener("click", function () {
+            var url = dom.inputGasUrl ? dom.inputGasUrl.value.trim() : "";
+            var token = dom.inputGasToken ? dom.inputGasToken.value.trim() : "";
+
+            if (!url || !token) {
+              syncErrorMessage = "웹 앱 URL과 비밀 토큰을 모두 입력해 주세요.";
+              updateModalStatusUI();
+              return;
+            }
+            if (!/^https:\/\/script\.google\.com\/macros\/s\/.+/.test(url)) {
+              syncErrorMessage = "올바른 Google Apps Script 웹 앱 URL을 입력해 주세요.";
+              updateModalStatusUI();
+              return;
+            }
+
+            syncErrorMessage = "";
+            cloudConfig.scriptUrl = url;
+            cloudConfig.token = token;
+            saveCloudConfig();
+            hideInlineConfirm();
+            runSmartSync();
+          });
+        }
+
+        if (dom.btnSyncNow) {
+          dom.btnSyncNow.addEventListener("click", function () {
+            hideInlineConfirm();
+            runSmartSync();
+          });
+        }
+
+        if (dom.btnPushOverwrite) {
+          dom.btnPushOverwrite.addEventListener("click", function () {
+            showInlineConfirm(
+              "현재 기기의 데이터로 구글 드라이브 데이터를 덮어씁니다. 계속하시겠습니까?",
+              false,
+              function () {
+                hideInlineConfirm();
+                pushToCloud(true);
+              }
+            );
+          });
+        }
+
+        if (dom.btnPullOverwrite) {
+          dom.btnPullOverwrite.addEventListener("click", function () {
+            showInlineConfirm(
+              "구글 드라이브의 데이터로 현재 기기의 로컬 데이터를 덮어씁니다. 계속하시겠습니까?",
+              true,
+              function () {
+                hideInlineConfirm();
+                pullFromCloud();
+              }
+            );
+          });
+        }
+
+        if (dom.btnDisconnect) {
+          dom.btnDisconnect.addEventListener("click", function () {
+            showInlineConfirm(
+              "구글 드라이브 연결을 해제합니다. 로컬에 저장된 할 일은 그대로 유지됩니다.",
+              true,
+              function () {
+                hideInlineConfirm();
+                cloudConfig.scriptUrl = "";
+                cloudConfig.token = "";
+                saveCloudConfig();
+                syncErrorMessage = "";
+                lastSyncedAt = 0;
+                if (dom.inputGasUrl) dom.inputGasUrl.value = "";
+                if (dom.inputGasToken) dom.inputGasToken.value = "";
+                updateStatusBadge("local");
+                updateModalStatusUI();
+              }
+            );
+          });
+        }
+
+        if (dom.btnConfirmCancel) {
+          dom.btnConfirmCancel.addEventListener("click", hideInlineConfirm);
+        }
+
+        if (dom.btnConfirmProceed) {
+          dom.btnConfirmProceed.addEventListener("click", function () {
+            if (typeof pendingConfirmAction === "function") {
+              pendingConfirmAction();
+            }
+          });
+        }
+
+        // Network online/offline listeners
+        window.addEventListener("online", function () {
+          if (isCloudConfigured()) {
+            runSmartSync();
+          }
+        });
+
+        window.addEventListener("offline", function () {
+          if (isCloudConfigured()) {
+            updateStatusBadge("offline");
+          }
+        });
+      }
+
+      // =========================================================================
+      // 10. Optional: Mobile & PC Shortcut Icons + Dynamic Manifest
+      //     (Runs asynchronously after core UI, strictly using arcTo)
+      // =========================================================================
+      function drawRoundedRectArcTo(ctx, x, y, w, h, r) {
+        var radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
+      function renderAppIconPng(size, rounded) {
+        var canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        var ctx = canvas.getContext("2d");
+        if (!ctx) return "";
+
+        ctx.clearRect(0, 0, size, size);
+        ctx.fillStyle = "#2E7D52";
+
+        if (rounded) {
+          drawRoundedRectArcTo(ctx, 0, 0, size, size, size * 0.22);
+          ctx.fill();
+        } else {
+          ctx.fillRect(0, 0, size, size);
+        }
+
+        ctx.strokeStyle = "#FFFFFF";
+        ctx.lineWidth = Math.max(1.8, size * 0.095);
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(size * 0.28, size * 0.52);
+        ctx.lineTo(size * 0.43, size * 0.67);
+        ctx.lineTo(size * 0.72, size * 0.34);
+        ctx.stroke();
+
+        return canvas.toDataURL("image/png");
+      }
+
+      function setupAppIconsAsync() {
+        try {
+          var head = document.head || document.getElementsByTagName("head")[0];
+          var rounded16 = renderAppIconPng(16, true);
+          var rounded32 = renderAppIconPng(32, true);
+          var rounded48 = renderAppIconPng(48, true);
+          var rounded192 = renderAppIconPng(192, true);
+          var rounded512 = renderAppIconPng(512, true);
+
+          var fullBleed144 = renderAppIconPng(144, false);
+          var fullBleed180 = renderAppIconPng(180, false);
+          var fullBleed192 = renderAppIconPng(192, false);
+          var fullBleed512 = renderAppIconPng(512, false);
+
+          var shortcutLink = document.getElementById("shortcut-icon");
+          if (shortcutLink && rounded48) {
+            shortcutLink.setAttribute("href", rounded48);
+          }
+
+          var iconEntries = [
+            { size: "16x16", href: rounded16 },
+            { size: "32x32", href: rounded32 },
+            { size: "48x48", href: rounded48 },
+            { size: "192x192", href: rounded192 },
+            { size: "512x512", href: rounded512 }
+          ];
+
+          if (head) {
+            for (var i = 0; i < iconEntries.length; i++) {
+              if (!iconEntries[i].href) continue;
+              var link = document.createElement("link");
+              link.rel = "icon";
+              link.type = "image/png";
+              link.sizes = iconEntries[i].size;
+              link.href = iconEntries[i].href;
+              head.appendChild(link);
+            }
+          }
+
+          var appleIconLink = document.getElementById("apple-touch-icon");
+          if (appleIconLink && fullBleed180) {
+            appleIconLink.setAttribute("href", fullBleed180);
+          }
+
+          var msTileMeta = document.getElementById("ms-tile-image");
+          if (msTileMeta && fullBleed144) {
+            msTileMeta.setAttribute("content", fullBleed144);
+          }
+
+          var manifestLink = document.getElementById("app-manifest");
+          if (manifestLink && rounded192 && rounded512) {
+            var manifestData = {
+              name: "체크리스트",
+              short_name: "체크리스트",
+              display: "standalone",
+              background_color: "#F7F9F8",
+              theme_color: "#2E7D52",
+              icons: [
+                { src: rounded48, sizes: "48x48", type: "image/png", purpose: "any" },
+                { src: rounded192, sizes: "192x192", type: "image/png", purpose: "any" },
+                { src: rounded512, sizes: "512x512", type: "image/png", purpose: "any" },
+                { src: fullBleed192, sizes: "192x192", type: "image/png", purpose: "maskable" },
+                { src: fullBleed512, sizes: "512x512", type: "image/png", purpose: "maskable" }
+              ]
+            };
+            var manifestJson = JSON.stringify(manifestData);
+            if (typeof Blob !== "undefined" && window.URL && window.URL.createObjectURL) {
+              var blob = new Blob([manifestJson], { type: "application/manifest+json" });
+              manifestLink.setAttribute("href", window.URL.createObjectURL(blob));
+            } else {
+              manifestLink.setAttribute(
+                "href",
+                "data:application/manifest+json;charset=utf-8," + encodeURIComponent(manifestJson)
+              );
+            }
+          }
+        } catch (err) {
+          // Never allow icon or manifest errors to affect core app functionality
+        }
+      }
+
+      // =========================================================================
+      // 11. Safe Initialization Entry Point
+      // =========================================================================
+      function cacheDomElements() {
+        dom.statusPill = document.getElementById("status-pill");
+        dom.statusText = document.getElementById("status-text");
+        dom.btnOpenSettings = document.getElementById("btn-open-settings");
+        dom.selectedDateLabel = document.getElementById("selected-date-label");
+        dom.btnPrevDay = document.getElementById("btn-prev-day");
+        dom.btnNextDay = document.getElementById("btn-next-day");
+        dom.btnToday = document.getElementById("btn-today");
+        dom.btnCalendarToggle = document.getElementById("btn-calendar-toggle");
+        dom.calendarPanel = document.getElementById("calendar-panel");
+        dom.btnPrevMonth = document.getElementById("btn-prev-month");
+        dom.btnNextMonth = document.getElementById("btn-next-month");
+        dom.calendarMonthLabel = document.getElementById("calendar-month-label");
+        dom.calendarGrid = document.getElementById("calendar-grid");
+        dom.progressSummary = document.getElementById("progress-summary");
+        dom.progressPercent = document.getElementById("progress-percent");
+        dom.progressTrack = document.getElementById("progress-track");
+        dom.progressFill = document.getElementById("progress-fill");
+        dom.taskForm = document.getElementById("task-form");
+        dom.taskInput = document.getElementById("task-input");
+        dom.btnAddTask = document.getElementById("btn-add-task");
+        dom.taskList = document.getElementById("task-list");
+        dom.emptyState = document.getElementById("empty-state");
+
+        dom.syncModalBackdrop = document.getElementById("sync-modal-backdrop");
+        dom.btnCloseModal = document.getElementById("btn-close-modal");
+        dom.modalStatusBox = document.getElementById("modal-status-box");
+        dom.modalStatusLine = document.getElementById("modal-status-line");
+        dom.modalLastSynced = document.getElementById("modal-last-synced");
+        dom.inputGasUrl = document.getElementById("input-gas-url");
+        dom.inputGasToken = document.getElementById("input-gas-token");
+        dom.btnToggleToken = document.getElementById("btn-toggle-token");
+        dom.btnSaveAndSync = document.getElementById("btn-save-and-sync");
+        dom.btnSyncNow = document.getElementById("btn-sync-now");
+        dom.btnPushOverwrite = document.getElementById("btn-push-overwrite");
+        dom.btnPullOverwrite = document.getElementById("btn-pull-overwrite");
+        dom.inlineConfirmBox = document.getElementById("inline-confirm-box");
+        dom.inlineConfirmText = document.getElementById("inline-confirm-text");
+        dom.btnConfirmCancel = document.getElementById("btn-confirm-cancel");
+        dom.btnConfirmProceed = document.getElementById("btn-confirm-proceed");
+        dom.btnDisconnect = document.getElementById("btn-disconnect");
+      }
+
+      function initApp() {
+        // 1. Core UI & Storage Initialization FIRST
+        cacheDomElements();
+        loadLocalStore();
+        loadCloudConfig();
+        bindEvents();
+        renderAll();
+
+        if (isCloudConfigured()) {
+          if (typeof navigator !== "undefined" && navigator.onLine === false) {
+            updateStatusBadge("offline");
+          } else {
+            updateStatusBadge("synced");
+          }
+        } else {
+          updateStatusBadge("local");
+        }
+
+        // 2. Optional Subsystems AFTER Core UI (isolated & async)
+        setTimeout(function () {
+          setupAppIconsAsync();
+        }, 0);
+
+        if (isCloudConfigured()) {
+          setTimeout(function () {
+            try {
+              runSmartSync();
+            } catch (err) {
+              // Ignore startup sync error
+            }
+          }, 50);
+        }
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>
